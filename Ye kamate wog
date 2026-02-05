@@ -42,3 +42,124 @@
 <script src="app.js"></script>
 </body>
 </html>
+body { font-family: Arial, sans-serif; background: #f0f0f0; }
+#loginDiv, #chatDiv { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; margin-top: 50px; }
+input, button { padding: 10px; margin: 5px 0; width: 100%; }
+#messages, #dmMessages { height: 200px; overflow-y: scroll; background: #eee; padding: 10px; margin-bottom: 10px; border-radius: 5px; }
+.message { margin-bottom: 5px; }
+// Replace this with your Firebase config
+const firebaseConfig = {
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// Admin-generated 6-digit key
+const ADMIN_PASS_KEY = "123456"; // You can change it
+
+let username = "";
+
+// LOGIN
+function login() {
+  username = document.getElementById('username').value.trim();
+  const passKey = document.getElementById('passKey').value.trim();
+
+  if (!username) {
+    document.getElementById('loginError').innerText = "Enter your name";
+    return;
+  }
+  if (passKey !== ADMIN_PASS_KEY) {
+    document.getElementById('loginError').innerText = "Wrong pass key!";
+    return;
+  }
+
+  document.getElementById('loginDiv').style.display = "none";
+  document.getElementById('chatDiv').style.display = "block";
+  document.getElementById('userLabel').innerText = username;
+
+  loadGroupChat();
+}
+
+// LOGOUT
+function logout() {
+  location.reload();
+}
+
+// SEND GROUP MESSAGE
+function sendMessage() {
+  const msg = document.getElementById('msgInput').value.trim();
+  const fileInput = document.getElementById('fileInput');
+
+  if (!msg && !fileInput.files[0]) return;
+
+  const messageData = {
+    user: username,
+    text: msg || "",
+    file: null,
+    time: Date.now()
+  };
+
+  if (fileInput.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      messageData.file = e.target.result;
+      db.ref("groupChat").push(messageData);
+    }
+    reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    db.ref("groupChat").push(messageData);
+  }
+
+  document.getElementById('msgInput').value = "";
+  fileInput.value = "";
+}
+
+// LOAD GROUP CHAT
+function loadGroupChat() {
+  const messagesDiv = document.getElementById('messages');
+  db.ref("groupChat").on("child_added", snapshot => {
+    const msg = snapshot.val();
+    const div = document.createElement("div");
+    div.classList.add("message");
+    div.innerHTML = `<b>${msg.user}:</b> ${msg.text} ${msg.file ? `<br><img src="${msg.file}" width="100">` : ""}`;
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  });
+}
+
+// PRIVATE DM CHAT
+function sendDM() {
+  const dmUser = document.getElementById('dmUser').value.trim();
+  const text = document.getElementById('dmInput').value.trim();
+  if (!dmUser || !text) return;
+
+  const key = [username, dmUser].sort().join("_");
+  db.ref("dmChat/" + key).push({user: username, text: text, time: Date.now()});
+  document.getElementById('dmInput').value = "";
+}
+
+function loadDM() {
+  const dmUser = document.getElementById('dmUser').value.trim();
+  const key = [username, dmUser].sort().join("_");
+  const dmDiv = document.getElementById('dmMessages');
+  dmDiv.innerHTML = "";
+
+  db.ref("dmChat/" + key).on("child_added", snapshot => {
+    const msg = snapshot.val();
+    const div = document.createElement("div");
+    div.classList.add("message");
+    div.innerHTML = `<b>${msg.user}:</b> ${msg.text}`;
+    dmDiv.appendChild(div);
+    dmDiv.scrollTop = dmDiv.scrollHeight;
+  });
+}
+
+document.getElementById('dmUser').addEventListener("change", loadDM);
