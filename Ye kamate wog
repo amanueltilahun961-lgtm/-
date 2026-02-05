@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>የቃማቴ ወግ</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<div id="loginDiv">
+  <h2>የቃማቴ ወግ</h2>
+  <input type="text" id="username" placeholder="Enter your name">
+  <input type="text" id="passKey" placeholder="Enter 6-digit pass key">
+  <button onclick="login()">Join Chat</button>
+  <p id="loginError" style="color:red;"></p>
+</div>
+
+<div id="chatDiv" style="display:none;">
+  <h2>Welcome, <span id="userLabel"></span></h2>
+  <button onclick="logout()">Logout</button>
+
+  <div id="groupChat">
+    <h3>Group Chat</h3>
+    <div id="messages"></div>
+    <input type="text" id="msgInput" placeholder="Type a message">
+    <input type="file" id="fileInput">
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <div id="privateChat">
+    <h3>Private Chat</h3>
+    <input type="text" id="dmUser" placeholder="Enter friend's name">
+    <div id="dmMessages"></div>
+    <input type="text" id="dmInput" placeholder="Type a message">
+    <button onclick="sendDM()">Send DM</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
